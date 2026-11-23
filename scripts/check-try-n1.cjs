@@ -3,19 +3,24 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const lesson = require('../database/try_n1/lesson1.js');
+const canonical = process.argv[2];
+const lessonNumber = canonical ? Number(path.basename(canonical).match(/^lesson(\d+)\.json$/)?.[1]) : 1;
+assert([1, 2].includes(lessonNumber));
+const lesson = require(`../database/try_n1/lesson${lessonNumber}.js`);
+const expectedCount = lessonNumber === 1 ? 91 : 123;
+const expectedPriorityCount = lessonNumber === 1 ? 50 : 44;
 const db = require('../database/dictionaries.js');
 const { QUESTION_TYPES } = require('../utils/constants.js');
 const config = db.dictionaries.find(d => d.id === 'try_n1');
 assert(config);
 assert.equal(db.dictionaries[0].id, 'try_n2', 'Do not change the default textbook');
-assert.deepEqual(config.volumes[0].lessons, [1]);
-assert.equal(config.courses.length, 1);
-assert.equal(config.lesson_files.length, 1);
+assert.deepEqual(config.volumes[0].lessons, [1, 2]);
+assert.equal(config.courses.length, 2);
+assert.equal(config.lesson_files.length, 2);
 assert.equal(config.courses[0].lessonFile, config.lesson_files[0]);
 assert(fs.existsSync(path.join(root, config.cover_image)));
-assert.equal(lesson.length, 91);
-assert.equal(lesson.filter(w => w.data.重点).length, 50);
+assert.equal(lesson.length, expectedCount);
+assert.equal(lesson.filter(w => w.data.重点).length, expectedPriorityCount);
 const required = ['假名', '汉字', '中文', '例句', '词性', '日语干扰词', '中文干扰词', '重点'];
 const seen = new Set();
 for (const { data } of lesson) {
@@ -35,20 +40,19 @@ for (const { data } of lesson) {
     assert(!items.includes(f === '中文干扰词' ? data.中文 : key), key);
   }
 }
-const canonical = process.argv[2];
 if (canonical) {
   assert.deepEqual(JSON.parse(fs.readFileSync(canonical, 'utf8')), lesson, 'Bundled copy differs from canonical lesson');
   const folder = path.dirname(canonical);
   const priorityFile = path.join(path.dirname(folder), 'dictionary_maker/try_n1_priority_words.json');
   const priorityList = JSON.parse(fs.readFileSync(priorityFile, 'utf8'));
-  const chapter = priorityList.lessons.find(l => l.lessonNumber === 1);
+  const chapter = priorityList.lessons.find(l => l.lessonNumber === lessonNumber);
   const expectedPriority = chapter.sections.flatMap(section => section.words.map(w => w.wordKey)).sort();
   const actualPriority = lesson.filter(w => w.data.重点).map(({ data }) => {
     const word = data.汉字 || data.假名;
-    return word === '寛容な' ? '寛容' : word.replace(/する$/, '');
+    return lessonNumber === 1 ? (word === '寛容な' ? '寛容' : word.replace(/する$/, '')) : word;
   }).sort();
   assert.deepEqual(actualPriority, expectedPriority, 'Priority flags must match the source chapter exactly');
-  for (let n = 2; n <= 15; n++) assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, `lesson${n}.json`), 'utf8')), []);
+  for (let n = 3; n <= 15; n++) assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, `lesson${n}.json`), 'utf8')), []);
 }
 const storage = new Map([
   ['word_count_cache_try_n1', 85],
@@ -73,16 +77,20 @@ const quiz = require('../utils/quiz.service.js');
 const utils = require('../utils/quizUtils.js');
 const { requestLesson } = require('../utils/lessonData.js');
 (async () => {
-  const url = config.lesson_files[0];
-  for (const identifier of [url, 'DICTIONARY_try_n1_ALL_LESSONS', 'DICTIONARY_try_n1_lesson1']) {
+  const url = config.lesson_files[lessonNumber - 1];
+  const coursesUnderTest = config.courses.filter(course => course.courseNumber === lessonNumber);
+  const all = await manager.getWordsByFilter({ dictionaryId: 'try_n1', lessonFiles: ['DICTIONARY_try_n1_ALL_LESSONS'] });
+  assert.equal(all.length, 214);
+  assert.equal(all.filter(w => w.data.重点).length, 94);
+  for (const identifier of [url, `DICTIONARY_try_n1_lesson${lessonNumber}`]) {
     const words = await manager.getWordsByFilter({ dictionaryId: 'try_n1', lessonFiles: [identifier] });
-    assert.equal(words.length, 91, identifier);
-    assert.equal(words.filter(w => w.data.重点).length, 50, 'Bundled priority flags must override the old cache');
-    assert(words.every(w => w.sourceDictionary === 'try_n1' && w.lesson === 1));
+    assert.equal(words.length, expectedCount, identifier);
+    assert.equal(words.filter(w => w.data.重点).length, expectedPriorityCount, 'Bundled priority flags must override the old cache');
+    assert(words.every(w => w.sourceDictionary === 'try_n1' && w.lesson === lessonNumber));
   }
-  assert.equal(await manager.getDictionaryWordCount('try_n1'), 91);
+  assert.equal(await manager.getDictionaryWordCount('try_n1'), 214);
   assert.equal(networkCalls.length, 0, 'N1 must work before publishing the remote data');
-  const words = lesson.map(w => ({ ...w, sourceDictionary: 'try_n1', lesson: 1 }));
+  const words = lesson.map(w => ({ ...w, sourceDictionary: 'try_n1', lesson: lessonNumber }));
   const counts = {};
   for (const type of Object.values(QUESTION_TYPES)) {
     let count = 0;
@@ -115,15 +123,15 @@ const { requestLesson } = require('../utils/lessonData.js');
   const { buildCoursePracticeRows } = require('../utils/coursePractice.js');
   const learned = require('../utils/learnedManager.js');
   const filterManager = require('../utils/filterManager.js');
-  let rows = await buildCoursePracticeRows(config.courses, 'try_n1');
+  let rows = await buildCoursePracticeRows(coursesUnderTest, 'try_n1');
   assert.equal(rows.courseData.length, 1, 'Priority practice must not count as another course');
-  assert.deepEqual(rows.courseRows.map(row => row.totalWords), [91, 50]);
+  assert.deepEqual(rows.courseRows.map(row => row.totalWords), [expectedCount, expectedPriorityCount]);
   const priority = lesson.find(word => word.data.重点).data;
   const ordinary = lesson.find(word => !word.data.重点).data;
   // Old stored word data need not contain the newer priority field.
   learned.markWordAsLearned({ ...priority, 重点: undefined }, 'try_n1');
   learned.markWordAsLearned(ordinary, 'try_n1');
-  rows = await buildCoursePracticeRows(config.courses, 'try_n1');
+  rows = await buildCoursePracticeRows(coursesUnderTest, 'try_n1');
   assert.deepEqual(rows.courseRows.map(row => row.learnedCount), [2, 1]);
   let coursePage;
   global.Page = definition => { coursePage = definition; };
@@ -136,17 +144,17 @@ const { requestLesson } = require('../utils/lessonData.js');
     coursePage.onQuizTap.call(page, { currentTarget: { dataset: { course: row } } });
     assert.equal(filterManager.getFilter().priorityOnly, priorityOnly);
     const state = await quiz.initializeQuiz({ mode: 'course' });
-    assert.equal(state.allWordsInLesson.length, priorityOnly ? 50 : 91);
+    assert.equal(state.allWordsInLesson.length, priorityOnly ? expectedPriorityCount : expectedCount);
     assert(state.questions.length > 0);
     assert.equal(state.dictionaryId, 'try_n1', 'Use the original progress namespace');
     if (priorityOnly) assert(state.questions.every(question => question.isPriority));
     assert(!state.questions.some(question => quiz.getWordId(question.wordInfo) === quiz.getWordId(priority)), 'Prefer unlearned words');
   }
   learned.unmarkWordAsLearned(priority, 'try_n1');
-  rows = await buildCoursePracticeRows(config.courses, 'try_n1');
+  rows = await buildCoursePracticeRows(coursesUnderTest, 'try_n1');
   assert.deepEqual(rows.courseRows.map(row => row.learnedCount), [1, 0]);
   storage.set('learned_words_try_n1', lesson.filter(word => word.data.重点).map(word => ({ id: quiz.getWordId(word.data), wordData: word.data })));
-  rows = await buildCoursePracticeRows(config.courses, 'try_n1');
+  rows = await buildCoursePracticeRows(coursesUnderTest, 'try_n1');
   assert.deepEqual(rows.courseRows.map(row => row.isCompleted), [false, true]);
   coursePage.onQuizTap.call(page, { currentTarget: { dataset: { course: rows.courseRows[1] } } });
   const review = await quiz.initializeQuiz({ mode: 'course' });
@@ -161,6 +169,6 @@ const { requestLesson } = require('../utils/lessonData.js');
   assert.deepEqual(networkCalls, [oldUrl], 'Existing dictionaries must keep using wx.request');
   const oldWord = { data: { 假名: 'テスト', 汉字: '', 中文: '测试' } };
   assert.equal(utils.formatQuestion(oldWord, QUESTION_TYPES.ZH_TO_JP_FILL, [oldWord]).isPriority, false);
-  console.log('PASS: 91 words, 50 priority flags, stale-cache recovery, four question types and answer grading.');
+  console.log(`PASS lesson${lessonNumber}: ${expectedCount} words, ${expectedPriorityCount} priority flags, four question types, shared progress and completed review.`);
   console.log(counts);
 })().catch(error => { console.error(error); process.exitCode = 1; });
