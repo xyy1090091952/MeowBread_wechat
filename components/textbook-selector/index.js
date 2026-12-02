@@ -1,5 +1,6 @@
 // components/textbook-selector/index.js
 const { requestLesson } = require('../../utils/lessonData.js');
+const { putN1First } = require('../../utils/textbookOrder.js');
 
 Component({
   /**
@@ -62,7 +63,7 @@ Component({
   methods: {
     loadTextbooks() {
       const db = require('../../database/dictionaries.js').dictionaries;
-      const textbooks = db.map(dict => {
+      const textbooks = putN1First(db).map(dict => {
       // 封面图片现在从 dictionaries.js 中直接获取，不再需要本地的 coverMap
         // 初始化词汇量为0
         let wordCount = 0;

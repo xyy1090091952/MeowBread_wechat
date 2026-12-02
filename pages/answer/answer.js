@@ -4,6 +4,7 @@ const filterManager = require('../../utils/filterManager.js'); // 引入筛选�
 const quizService = require('../../utils/quiz.service.js'); // 引入答题服务
 const { AnimationHelper, ParticleHelper } = require('../../utils/animation.js'); // 引入辅助模块
 const imageManager = require('../../utils/imageManager.js'); // 引入图片管理器
+const { putN1First } = require('../../utils/textbookOrder.js');
 
 Page({
   data: {
@@ -117,8 +118,12 @@ Page({
    * 包括筛选条件、教材信息、错题本数量等
    */
   updatePageData() {
-    // 获取用户在filter页面的真实选择（包括course模式的选择）
-    let userFilter = filterManager.getFilter();
+    const savedFilter = filterManager.getFilter();
+    const userFilter = filterManager.getTextbookFilter(savedFilter);
+    if (userFilter !== savedFilter) {
+      filterManager.saveFilter(userFilter);
+      wx.setStorageSync('selectedDictionary', userFilter.dictionaryId);
+    }
     let currentFilterDisplay = '请选择教材和课程'; // 默认提示
     let currentTextbookName = '请选择教材'; // 默认课本名称
     let currentTextbookImage = '/images/icons/card.svg'; // 默认课本图片
@@ -481,26 +486,16 @@ Page({
    */
   showCourseSelector() {
     const filterService = require('../../utils/filter.service.js');
-    
-    // 初始化词典列表，传递默认的options参数
-    const dictionaries = filterService.initializeFilterState({ mode: 'quick' }).dictionaries;
-    
-    // 获取当前筛选条件
-    const filterManager = require('../../utils/filterManager.js');
+    const state = filterService.initializeFilterState({ mode: 'quick' });
     const currentFilter = filterManager.getFilter() || {};
-    
-    // 找到当前选择的词典索引
-    let selectedDictionaryIndex = 0;
-    if (currentFilter.dictionaryId) {
-      const foundIndex = dictionaries.findIndex(dict => dict.id === currentFilter.dictionaryId);
-      if (foundIndex !== -1) {
-        selectedDictionaryIndex = foundIndex;
-      }
-    }
-    
+    const currentId = currentFilter.selectedDictionaryKey || currentFilter.dictionaryId;
+    const selectedDictionary = state.dictionaries.find(dict => dict.id === currentId) ||
+      state.dictionaries[state.selectedDictionaryIndex];
+    const dictionaries = putN1First(state.dictionaries);
+
     this.setData({
-      dictionaries: dictionaries,
-      selectedDictionaryIndex: selectedDictionaryIndex,
+      dictionaries,
+      selectedDictionaryIndex: Math.max(0, dictionaries.findIndex(dict => dict.id === selectedDictionary?.id)),
       showCourseSelector: true
     });
   },
@@ -709,7 +704,7 @@ Page({
     // 保存筛选设置（简化版，只保存词库信息）
     const filterToSave = {
       dictionaryId: selectedDict.id,
-      selectedDictionaryIndex: this.data.selectedDictionaryIndex,
+      selectedDictionaryIndex: require('../../database/dictionaries.js').dictionaries.findIndex(dict => dict.id === selectedDict.id),
       selectedLessonFiles: [`DICTIONARY_${selectedDict.id}_ALL_LESSONS`], // 默认选择全部课程
       selectedQuestionTypes: this.data.selectedQuestionTypes || []
     };

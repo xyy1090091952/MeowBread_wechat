@@ -4,6 +4,18 @@ const courseDataManager = require('../../utils/courseDataManager.js');
 const { buildCoursePracticeRows } = require('../../utils/coursePractice.js');
 
 const dictionaries = require('../../database/dictionaries.js');
+const essentials = dictionaries.n1Essentials;
+
+function getPracticeNames(course) {
+  if (course.isEssential) {
+    return { textbookName: essentials.name, lessonName: course.courseTitle };
+  }
+  const textbookInfo = courseDataManager.getTextbookInfo(course.textbook);
+  return {
+    textbookName: textbookInfo ? textbookInfo.name : course.textbook,
+    lessonName: course.priorityOnly ? course.courseTitle : `第${course.courseNumber}课`
+  };
+}
 
 Page({
 
@@ -54,7 +66,7 @@ Page({
     await this.loadCourseData();
     
     // 更新显示的筛选信息
-    const filter = filterManager.getFilter();
+    const filter = filterManager.getTextbookFilter();
     let currentFilterDisplay = '请先选择题库';
     
     if (filter) {
@@ -85,7 +97,7 @@ Page({
   restoreSelectedCourseRange() {
     try {
       // 获取当前教材ID
-      const filter = filterManager.getFilter();
+      const filter = filterManager.getTextbookFilter();
       let textbookId = 'liangs_class'; // 默认教材
       
       if (filter) {
@@ -130,7 +142,7 @@ Page({
     
     try {
       // 获取当前筛选的教材
-      const filter = filterManager.getFilter();
+      const filter = filterManager.getTextbookFilter();
       console.log('Filter in loadCourseData:', filter);
       
       let textbook = 'liangs_class'; // 默认教材
@@ -173,8 +185,20 @@ Page({
         return;
       }
       
-      const practiceRows = await buildCoursePracticeRows(courseList, textbook);
-      this.setData({ ...practiceRows, isLoading: false });
+      const [practiceRows, essentialPractice] = await Promise.all([
+        buildCoursePracticeRows(courseList, textbook),
+        textbook === essentials.parentTextbookId ? buildCoursePracticeRows(essentials.courses, essentials.id) : null
+      ]);
+      const essentialRows = essentialPractice ? essentialPractice.courseData.map((row, index) => ({
+        ...row,
+        isEssential: true,
+        sectionTitle: index === 0 ? essentials.name : ''
+      })) : [];
+      this.setData({
+        ...practiceRows,
+        courseRows: [...practiceRows.courseRows, ...essentialRows],
+        isLoading: false
+      });
 
     } catch (error) {
       console.error('Error loading course data:', error);
@@ -268,7 +292,7 @@ Page({
   saveSelectedCourseRange(selectedOption) {
     try {
       // 获取当前教材ID
-      const filter = filterManager.getFilter();
+      const filter = filterManager.getTextbookFilter();
       let textbookId = 'liangs_class'; // 默认教材
       
       if (filter) {
@@ -366,8 +390,7 @@ Page({
     console.log('Card study tapped:', courseData);
 
     // 获取教材名称
-    const textbookInfo = courseDataManager.getTextbookInfo(courseData.textbook);
-    const textbookName = textbookInfo ? textbookInfo.name : courseData.textbook;
+    const { textbookName, lessonName } = getPracticeNames(courseData);
 
     // 在设置临时课程选择之前，先保存用户的原始选择
     const currentFilter = filterManager.getFilter();
@@ -390,7 +413,7 @@ Page({
       selectedDictionaryKey: courseData.textbook,
       selectedDictionaryName: textbookName,
       selectedLessonKey: courseData.lessonFile,
-      selectedLessonName: courseData.priorityOnly ? `第${courseData.courseNumber}课 · 重点词汇` : `第${courseData.courseNumber}课`,
+      selectedLessonName: lessonName,
       priorityOnly: courseData.priorityOnly === true,
       selectedLessonFiles: [courseData.lessonFile], // [FIX] 修正数据格式，直接传递课程文件的URL
       dictionaryId: courseData.textbook,
@@ -420,11 +443,14 @@ Page({
    */
   onQuizTap(e) {
     const courseData = e.currentTarget.dataset.course;
+    if (courseData.isEssential && courseData.totalWords === 0) {
+      wx.showToast({ title: '词库暂不可用，请稍后重试', icon: 'none' });
+      return;
+    }
     console.log('Quiz tapped:', courseData);
 
     // 获取教材名称
-    const textbookInfo = courseDataManager.getTextbookInfo(courseData.textbook);
-    const textbookName = textbookInfo ? textbookInfo.name : courseData.textbook;
+    const { textbookName, lessonName } = getPracticeNames(courseData);
 
     // 在设置临时课程选择之前，先保存用户的原始选择
     const currentFilter = filterManager.getFilter();
@@ -451,7 +477,7 @@ Page({
       selectedDictionaryKey: courseData.textbook,
       selectedDictionaryName: textbookName,
       selectedLessonKey: courseData.lessonFile,
-      selectedLessonName: courseData.priorityOnly ? `第${courseData.courseNumber}课 · 重点词汇` : `第${courseData.courseNumber}课`,
+      selectedLessonName: lessonName,
       priorityOnly: courseData.priorityOnly === true,
       selectedLessonFiles: [`DICTIONARY_${courseData.textbook}_${courseData.lessonFile}`], // 使用特定格式的标识符
       dictionaryId: courseData.textbook,

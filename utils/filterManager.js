@@ -17,6 +17,33 @@ function getFilter() {
 }
 
 /**
+ * 讲义练习使用独立词库，回到教材页面时恢复所属课本的筛选。
+ */
+function getTextbookFilter(filter = getFilter()) {
+  const { dictionaries, n1Essentials } = require('../database/dictionaries.js');
+  if (!n1Essentials || filter?.dictionaryId !== n1Essentials.id) return filter;
+
+  const parentIndex = dictionaries.findIndex(book => book.id === n1Essentials.parentTextbookId);
+  const parent = dictionaries[parentIndex];
+  const original = wx.getStorageSync('originalUserFilter');
+  const originalId = original?.selectedDictionaryKey || original?.dictionaryId;
+  const parentFilter = originalId === parent.id && original?.selectedLessonFiles?.length ? original : null;
+
+  return {
+    ...parentFilter,
+    selectedDictionaryIndex: parentIndex,
+    selectedDictionaryKey: parent.id,
+    selectedDictionaryName: parent.name,
+    dictionaryId: parent.id,
+    basePath: parentFilter?.basePath || parent.id,
+    quizMode: parentFilter?.quizMode || 'quick',
+    selectedLessonFiles: parentFilter?.selectedLessonFiles || [`DICTIONARY_${parent.id}_ALL_LESSONS`],
+    selectedLessonName: parentFilter?.selectedLessonName || '全部课程',
+    selectedQuestionTypes: filter.selectedQuestionTypes || parentFilter?.selectedQuestionTypes
+  };
+}
+
+/**
  * 保存筛选条件
  * @param {object} filterSettings - 要保存的筛选条件对象
  */
@@ -35,6 +62,7 @@ function clearFilter() {
 
 module.exports = {
   getFilter,
+  getTextbookFilter,
   saveFilter,
   clearFilter
 };

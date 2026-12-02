@@ -573,3 +573,19 @@
   color: #666666;
   font-weight: 400;
 }
+
+.course-section-title {
+  margin: 4rpx 0 -24rpx;
+  padding: 0 16rpx;
+  color: #252541;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.course-number-essential {
+  background-color: #D8DEFF;
+}
+
+.course-number-essential .course-num {
+  color: #4347A2;
+}
