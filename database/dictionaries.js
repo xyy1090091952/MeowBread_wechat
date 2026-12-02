@@ -222,8 +222,19 @@ let data = {
     ]
 };
 
+// N1 老师讲义只在课程模式提供入口，使用独立的学习记录。
+data.n1Essentials = {
+    id: 'n1_essentials',
+    parentTextbookId: 'try_n1',
+    name: 'N1 必备单词',
+    lesson_files: [],
+    courses: [
+        { courseNumber: 1, courseTitle: '第 1 组 · 音读', lessonFile: 'lesson1', description: '' }
+    ]
+};
+
 // 动态生成 lesson_files 和 courses.lessonFile 的完整 URL
-data.dictionaries.forEach(dict => {
+[...data.dictionaries, data.n1Essentials].forEach(dict => {
     const dictId = dict.id;
     // 从 courses 数组生成 lesson_files 列表
     dict.lesson_files = dict.courses.map(course => {

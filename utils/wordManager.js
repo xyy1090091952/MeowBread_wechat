@@ -22,7 +22,7 @@ async function getWordsByFilter(filter) {
     return [];
   }
 
-  const dictionariesConfig = allDictionariesData.dictionaries;
+  const dictionariesConfig = [...allDictionariesData.dictionaries, allDictionariesData.n1Essentials];
 
   // 新增：一个根据文件名（如 'lesson1.json'）查找完整URL的辅助函数
   const findUrlByFileName = (fileName) => {

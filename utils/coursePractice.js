@@ -15,7 +15,7 @@ async function buildCoursePracticeRows(courseList, textbook) {
         courseTitle: priorityOnly ? `第${course.courseNumber}课 · 重点词汇` : course.courseTitle,
         description: priorityOnly ? '' : course.description,
         progressLabel: priorityOnly ? '重点词进度' : '单词进度',
-        practiceKey: `${course.courseNumber}-${priorityOnly ? 'priority' : 'all'}`,
+        practiceKey: `${textbook}-${course.courseNumber}-${priorityOnly ? 'priority' : 'all'}`,
         priorityOnly,
         learnedCount,
         totalWords,
