@@ -48,10 +48,10 @@ const service = {
   // 获取默认题型选项
   getDefaultQuestionTypeOptions() {
     return [
-      { name: '根据中文意思选日语', value: 'zh_to_jp_choice', checked: true, category: '选择题' },
-      { name: '根据日语选中文', value: 'jp_to_zh_choice', checked: true, category: '选择题' },
-      { name: '根据中文意思写日语', value: 'zh_to_jp_fill', checked: true, category: '填空题' },
-      { name: '根据日文汉字写假名', value: 'jp_kanji_to_kana_fill', checked: true, category: '填空题' }
+      { name: '看中文，选日语', examplePrompt: '打扫', exampleAnswer: '掃除', value: 'zh_to_jp_choice', checked: true, category: '选择题' },
+      { name: '看日语，选中文', examplePrompt: '掃除', exampleAnswer: '打扫', value: 'jp_to_zh_choice', checked: true, category: '选择题' },
+      { name: '看中文，写日语', examplePrompt: '打扫', exampleAnswer: '掃除 / そうじ', value: 'zh_to_jp_fill', checked: true, category: '填空题' },
+      { name: '看汉字，写假名', examplePrompt: '掃除', exampleAnswer: 'そうじ', value: 'jp_kanji_to_kana_fill', checked: true, category: '填空题' }
     ];
   },
 
