@@ -191,7 +191,7 @@ let data = {
         {
             "id": "try_n1",
             "name": "TRY日语N1",
-            "cover_image": "/images/textbooks/try_n1_v6.webp",
+            "cover_image": "/images/textbooks/try_n1_v6.jpg",
             "lesson_files": [],
             "volumes": [
                 {
