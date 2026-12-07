@@ -24,7 +24,7 @@
           bindtap="onCourseItemTap">
       <view class="course-number {{item.isCompleted ? 'course-number-completed' : ''}} {{item.isEssential ? 'course-number-essential' : ''}}">
         <text class="course-num">{{item.isEssential ? '必' : item.courseNumber}}</text>
-        <image wx:if="{{item.priorityOnly}}" class="course-priority-star" src="/images/icons/priority-star.svg" mode="aspectFit" aria-label="重点词汇"></image>
+        <image wx:if="{{item.priorityOnly}}" class="course-priority-star" src="/images/icons/course-priority-star.svg" mode="aspectFit" aria-label="重点词汇"></image>
       </view>
       <!-- 课程信息区域 - 根据展开状态显示/隐藏 -->
       <view class="course-info {{item.showActionsExpanded ? 'course-info-hidden' : ''}}" wx:if="{{item.isCompleted}}">

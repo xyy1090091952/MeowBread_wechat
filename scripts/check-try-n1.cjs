@@ -1,22 +1,22 @@
-// Validate the bundled lesson and exercise the real quiz/data modules with wx mocks.
+// Validate the lesson and exercise the real quiz/data modules with wx mocks.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const canonical = process.argv[2];
 const lessonNumber = canonical ? Number(path.basename(canonical).match(/^lesson(\d+)\.json$/)?.[1]) : 1;
-assert([1, 2].includes(lessonNumber));
-const lesson = require(`../database/try_n1/lesson${lessonNumber}.js`);
-const expectedCount = lessonNumber === 1 ? 91 : 123;
-const expectedPriorityCount = lessonNumber === 1 ? 50 : 44;
+assert([1, 2, 3].includes(lessonNumber));
+const lesson = lessonNumber === 3 ? JSON.parse(fs.readFileSync(canonical, 'utf8')) : require(`../database/try_n1/lesson${lessonNumber}.js`);
+const expectedCount = [91, 123, 182][lessonNumber - 1];
+const expectedPriorityCount = [50, 44, 92][lessonNumber - 1];
 const db = require('../database/dictionaries.js');
 const { QUESTION_TYPES } = require('../utils/constants.js');
 const config = db.dictionaries.find(d => d.id === 'try_n1');
 assert(config);
 assert.equal(db.dictionaries[0].id, 'try_n2', 'Do not change the default textbook');
-assert.deepEqual(config.volumes[0].lessons, [1, 2]);
-assert.equal(config.courses.length, 2);
-assert.equal(config.lesson_files.length, 2);
+assert.deepEqual(config.volumes[0].lessons, [1, 2, 3]);
+assert.equal(config.courses.length, 3);
+assert.equal(config.lesson_files.length, 3);
 assert.equal(config.courses[0].lessonFile, config.lesson_files[0]);
 assert(fs.existsSync(path.join(root, config.cover_image)));
 assert.equal(lesson.length, expectedCount);
@@ -41,7 +41,7 @@ for (const { data } of lesson) {
   }
 }
 if (canonical) {
-  assert.deepEqual(JSON.parse(fs.readFileSync(canonical, 'utf8')), lesson, 'Bundled copy differs from canonical lesson');
+  if (lessonNumber < 3) assert.deepEqual(JSON.parse(fs.readFileSync(canonical, 'utf8')), lesson, 'Bundled copy differs from canonical lesson');
   const folder = path.dirname(canonical);
   const priorityFile = path.join(path.dirname(folder), 'dictionary_maker/try_n1_priority_words.json');
   const priorityList = JSON.parse(fs.readFileSync(priorityFile, 'utf8'));
@@ -52,7 +52,7 @@ if (canonical) {
     return lessonNumber === 1 ? (word === '寛容な' ? '寛容' : word.replace(/する$/, '')) : word;
   }).sort();
   assert.deepEqual(actualPriority, expectedPriority, 'Priority flags must match the source chapter exactly');
-  for (let n = 3; n <= 15; n++) assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, `lesson${n}.json`), 'utf8')), []);
+  for (let n = 4; n <= 15; n++) assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, `lesson${n}.json`), 'utf8')), []);
 }
 const storage = new Map([
   ['word_count_cache_try_n1', 85],
@@ -69,6 +69,10 @@ global.wx = {
   getDeviceInfo: () => ({ platform: 'test' }),
   request: options => {
     networkCalls.push(options.url);
+    if (options.url === config.lesson_files[2]) {
+      options.success({ statusCode: 200, data: lessonNumber === 3 ? lesson : [] });
+      return;
+    }
     options.success({ statusCode: 200, data: [{ data: { 假名: 'テスト', 汉字: '', 中文: '测试' } }] });
   },
 };
@@ -80,16 +84,16 @@ const { requestLesson } = require('../utils/lessonData.js');
   const url = config.lesson_files[lessonNumber - 1];
   const coursesUnderTest = config.courses.filter(course => course.courseNumber === lessonNumber);
   const all = await manager.getWordsByFilter({ dictionaryId: 'try_n1', lessonFiles: ['DICTIONARY_try_n1_ALL_LESSONS'] });
-  assert.equal(all.length, 214);
-  assert.equal(all.filter(w => w.data.重点).length, 94);
+  assert.equal(all.length, 214 + (lessonNumber === 3 ? expectedCount : 0));
+  assert.equal(all.filter(w => w.data.重点).length, 94 + (lessonNumber === 3 ? expectedPriorityCount : 0));
   for (const identifier of [url, `DICTIONARY_try_n1_lesson${lessonNumber}`]) {
     const words = await manager.getWordsByFilter({ dictionaryId: 'try_n1', lessonFiles: [identifier] });
     assert.equal(words.length, expectedCount, identifier);
     assert.equal(words.filter(w => w.data.重点).length, expectedPriorityCount, 'Bundled priority flags must override the old cache');
     assert(words.every(w => w.sourceDictionary === 'try_n1' && w.lesson === lessonNumber));
   }
-  assert.equal(await manager.getDictionaryWordCount('try_n1'), 214);
-  assert.equal(networkCalls.length, 0, 'N1 must work before publishing the remote data');
+  assert.equal(await manager.getDictionaryWordCount('try_n1'), all.length);
+  assert.deepEqual([...new Set(networkCalls)], [config.lesson_files[2]], 'Lesson 3 must load through the independent repository');
   const words = lesson.map(w => ({ ...w, sourceDictionary: 'try_n1', lesson: lessonNumber }));
   const counts = {};
   for (const type of Object.values(QUESTION_TYPES)) {

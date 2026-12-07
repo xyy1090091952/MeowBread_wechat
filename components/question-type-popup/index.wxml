@@ -6,18 +6,32 @@
       <text class="popup-title">题型选择</text>
     </view>
 
-        <view class="question-type-group">
+    <view class="question-type-group">
       <view class="question-type-group-title">填空题</view>
       <label class="switch-item" wx:for="{{internalOptions}}" wx:if="{{item.category === '填空题'}}" wx:key="value">
-        <text class="switch-label">{{item.name}}</text>
+        <view class="switch-description">
+          <text class="switch-label">{{item.name}}</text>
+          <view wx:if="{{item.examplePrompt && item.exampleAnswer}}" class="switch-example">
+            <text class="example-prompt">{{item.examplePrompt}}</text>
+            <text class="example-arrow">→</text>
+            <text class="example-answer">{{item.exampleAnswer}}</text>
+          </view>
+        </view>
         <switch checked="{{item.checked}}" bindchange="onQuestionTypeChange" data-value="{{item.value}}" color="#4845F7"/>
       </label>
     </view>
 
-        <view class="question-type-group">
+    <view class="question-type-group">
       <view class="question-type-group-title">选择题</view>
       <label class="switch-item" wx:for="{{internalOptions}}" wx:if="{{item.category === '选择题'}}" wx:key="value">
-        <text class="switch-label">{{item.name}}</text>
+        <view class="switch-description">
+          <text class="switch-label">{{item.name}}</text>
+          <view wx:if="{{item.examplePrompt && item.exampleAnswer}}" class="switch-example">
+            <text class="example-prompt">{{item.examplePrompt}}</text>
+            <text class="example-arrow">→</text>
+            <text class="example-answer">{{item.exampleAnswer}}</text>
+          </view>
+        </view>
         <switch checked="{{item.checked}}" bindchange="onQuestionTypeChange" data-value="{{item.value}}" color="#4845F7"/>
       </label>
     </view>

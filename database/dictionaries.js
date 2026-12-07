@@ -197,10 +197,11 @@ let data = {
                 {
                     "id": "basic",
                     "name": "N1",
-                    "description": "第1～2课（其余课程待补充）",
+                    "description": "第1～3课（其余课程待补充）",
                     "lessons": [
                         1,
-                        2
+                        2,
+                        3
                     ]
                 }
             ],
@@ -216,6 +217,12 @@ let data = {
                     "courseTitle": "第2课",
                     "lessonFile": "lesson2",
                     "description": "産業医を増やそう"
+                },
+                {
+                    "courseNumber": 3,
+                    "courseTitle": "第3课",
+                    "lessonFile": "lesson3",
+                    "description": "飯食わぬ女房"
                 }
             ]
         }
