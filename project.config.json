@@ -37,7 +37,12 @@
         "value": "images/textbooks/try_n1.webp"
       }
     ],
-    "include": []
+    "include": [
+      {
+        "type": "file",
+        "value": "images/textbooks/try_n1_v6.jpg"
+      }
+    ]
   },
   "setting": {
     "coverView": true,
