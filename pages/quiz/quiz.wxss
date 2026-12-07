@@ -720,8 +720,10 @@
 }
 
 .detail-label {
+  flex: 0 0 3em;
   margin-right: 8px;
-  color: #000000; /* 修改为黑色 */
+  color: #596575;
+  font-weight: 500;
 }
 
 .detail-value {

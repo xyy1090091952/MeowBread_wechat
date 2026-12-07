@@ -103,19 +103,19 @@
           </view>
           <view class="word-details">
             <view wx:if="{{questions[currentQuestionIndex].wordInfo['假名']}}" class="detail-item">
-              <text class="detail-label">假名：</text>
+              <text class="detail-label">假名</text>
               <text class="detail-value">{{questions[currentQuestionIndex].wordInfo['假名']}}</text>
             </view>
             <view wx:if="{{questions[currentQuestionIndex].wordInfo['汉字']}}" class="detail-item">
-              <text class="detail-label">汉字：</text>
+              <text class="detail-label">汉字</text>
               <text class="detail-value">{{questions[currentQuestionIndex].wordInfo['汉字']}}</text>
             </view>
             <view wx:if="{{questions[currentQuestionIndex].wordInfo['中文']}}" class="detail-item">
-              <text class="detail-label">中文：</text>
+              <text class="detail-label">中文</text>
               <text class="detail-value">{{questions[currentQuestionIndex].wordInfo['中文']}}</text>
             </view>
             <view wx:if="{{questions[currentQuestionIndex].wordInfo['例句']}}" class="detail-item">
-              <text class="detail-label">例句：</text>
+              <text class="detail-label">例句</text>
               <!-- 使用 rich-text 来解析带高亮标签的句子 -->
               <rich-text class="detail-value" nodes="{{processedExampleSentence}}"></rich-text>
             </view>
