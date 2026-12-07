@@ -175,8 +175,8 @@
   position: absolute;
   top: -4rpx;
   right: -4rpx;
-  width: 28rpx;
-  height: 28rpx;
+  width: 31rpx;
+  height: 31rpx;
 }
 
 .course-num {

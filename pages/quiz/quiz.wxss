@@ -212,7 +212,14 @@
   box-sizing: border-box; /* 确保padding不会影响总宽度 */
 }
 
+.question-word-group {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
 .question-word {
+  min-width: 0;
   font-size: 36rpx;
   font-weight: bold;
   color: #333;
@@ -223,6 +230,7 @@
   height: 28rpx;
   flex-shrink: 0;
   margin-right: 8rpx;
+  transform: translateY(-2rpx);
 }
 
 .question-stem-remainder {
